@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文章字数统计</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 16px;
+        }
+
+        .container {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            width: 100%;
+            max-width: 720px;
+            padding: 36px 32px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 28px;
+            font-weight: 700;
+        }
+
+        .mode-switch {
+            display: flex;
+            justify-content: center;
+            gap: 0;
+            margin-bottom: 24px;
+            background: #f0f0f5;
+            border-radius: 10px;
+            padding: 4px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px 0;
+            border: none;
+            background: transparent;
+            font-size: 16px;
+            font-weight: 600;
+            color: #888;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.25s ease;
+        }
+
+        .mode-btn.active {
+            background: #667eea;
+            color: #fff;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .mode-btn:hover:not(.active) {
+            color: #555;
+        }
+
+        textarea {
+            width: 100%;
+            height: 240px;
+            border: 2px solid #e0e0e8;
+            border-radius: 12px;
+            padding: 16px;
+            font-size: 16px;
+            line-height: 1.7;
+            resize: vertical;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            border-color: #667eea;
+        }
+
+        textarea::placeholder {
+            color: #bbb;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .stat-card {
+            background: #f7f7fb;
+            border-radius: 12px;
+            padding: 20px 12px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-card:nth-child(2) .stat-value {
+            color: #764ba2;
+        }
+
+        .stat-card:nth-child(3) .stat-value {
+            color: #f56565;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 24px 16px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            .stat-value {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>文章字数统计</h1>
+        <div class="mode-switch">
+            <button class="mode-btn active" data-mode="zh" onclick="switchMode('zh')">中文模式</button>
+            <button class="mode-btn" data-mode="en" onclick="switchMode('en')">英文模式</button>
+        </div>
+        <textarea id="input" placeholder="在此粘贴或输入文章内容..." oninput="count()"></textarea>
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-label" id="label1">汉字数</div>
+                <div class="stat-value" id="val1">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">标点符号</div>
+                <div class="stat-value" id="val2">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">总计字符</div>
+                <div class="stat-value" id="val3">0</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'zh';
+
+        const zhPunctuation = /[，。、；：？！""''【】（）《》—…·～「」『』〈〉﹏]/;
+        const enPunctuation = /[.,;:?!'"()\[\]{}\-—–…\/\\@#$%^&*_+=|~`<>]/;
+
+        function switchMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+            document.getElementById('label1').textContent = mode === 'zh' ? '汉字数' : '单词数';
+            document.getElementById('input').placeholder = mode === 'zh' ? '在此粘贴或输入文章内容...' : 'Paste or type your text here...';
+            count();
+        }
+
+        function count() {
+            const text = document.getElementById('input').value;
+
+            if (currentMode === 'zh') {
+                countZh(text);
+            } else {
+                countEn(text);
+            }
+        }
+
+        function countZh(text) {
+            let charCount = 0;
+            let punctCount = 0;
+
+            for (const ch of text) {
+                if (/[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch)) {
+                    charCount++;
+                } else if (zhPunctuation.test(ch)) {
+                    punctCount++;
+                }
+            }
+
+            document.getElementById('val1').textContent = charCount;
+            document.getElementById('val2').textContent = punctCount;
+            document.getElementById('val3').textContent = text.length;
+        }
+
+        function countEn(text) {
+            const trimmed = text.trim();
+            let wordCount = 0;
+            let punctCount = 0;
+
+            if (trimmed.length > 0) {
+                wordCount = trimmed.split(/\s+/).length;
+            }
+
+            for (const ch of text) {
+                if (enPunctuation.test(ch)) {
+                    punctCount++;
+                }
+            }
+
+            document.getElementById('val1').textContent = wordCount;
+            document.getElementById('val2').textContent = punctCount;
+            document.getElementById('val3').textContent = text.length;
+        }
+    </script>
+</body>
+</html>
